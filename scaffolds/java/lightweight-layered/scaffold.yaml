@@ -1,0 +1,26 @@
+version: "0.1.0"
+architectureMode: lightweight-layered
+language: java
+framework: spring-boot
+managedZones:
+  - src/main/java
+  - src/main/resources
+  - src/test/java
+baseDependencies:
+  - groupId: org.springframework.boot
+    artifactId: spring-boot-starter-web
+  - groupId: com.gaia.gfs
+    artifactId: gaia-gfs-web-core
+  - groupId: com.gaia.gfs
+    artifactId: gaia-gfs-core
+  - groupId: com.gaia.gfs
+    artifactId: gaia-gfs-apollo-client
+layers:
+  - name: interfaces.rest
+    description: REST controllers
+  - name: interfaces.rest.dto
+    description: Data Transfer Objects
+  - name: interfaces.rest.assembler
+    description: DTO assemblers
+  - name: application.service
+    description: Application services

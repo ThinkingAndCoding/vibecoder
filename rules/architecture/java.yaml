@@ -1,0 +1,39 @@
+rules:
+  - id: required-path
+    category: architecture
+    severity: error
+    description: "Required project paths must exist"
+    handler: required_path
+    params:
+      paths:
+        - pom.xml
+        - .gaia/vibecoding.yaml
+        - src/main/java
+        - src/test/java
+
+  - id: managed-zones-only
+    category: architecture
+    severity: error
+    description: "Generated code must reside in managed zones"
+    handler: managed_zones
+    params: {}
+
+  - id: controller-no-repository
+    category: architecture
+    severity: error
+    description: "Controller layer must not directly depend on Repository layer"
+    handler: layer_dependency
+    params:
+      forbiddenImports:
+        - fromLayer: "interfaces.rest"
+          toLayer: "infrastructure.repository"
+
+  - id: domain-no-infrastructure
+    category: architecture
+    severity: error
+    description: "Domain layer must not depend on Infrastructure layer"
+    handler: layer_dependency
+    params:
+      forbiddenImports:
+        - fromLayer: "domain"
+          toLayer: "infrastructure"

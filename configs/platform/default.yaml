@@ -1,0 +1,50 @@
+javaVersion: 21
+springBootVersion: 4.0.3
+defaultTeam: platform
+dependencyBundles:
+  base:
+    - groupId: org.springframework.boot
+      artifactId: spring-boot-starter-web
+    - groupId: com.gaia.gfs
+      artifactId: gaia-gfs-web-core
+    - groupId: com.gaia.gfs
+      artifactId: gaia-gfs-core
+    - groupId: com.gaia.gfs
+      artifactId: gaia-gfs-apollo-client
+qualityGates:
+  requireManifest: true
+  requireTests: true
+  forbidTodo: true
+  forbidHelperSprawl: true
+  maxFileLines: 500
+  maxMethodLines: 80
+  maxHelperCount: 3
+openapiPolicy:
+  required: false
+managedZones:
+  - src/main/java
+  - src/main/resources
+  - src/test/java
+forbiddenTextMarkers:
+  - TODO
+  - FIXME
+forbiddenPomMarkers:
+  - spring-boot-starter-data-jpa
+layerDependencyRules:
+  - fromLayer: "interfaces.rest"
+    toLayer: "infrastructure.repository"
+    forbidden: true
+  - fromLayer: "domain"
+    toLayer: "infrastructure"
+    forbidden: true
+namingConventions:
+  - layer: "interfaces.rest"
+    suffix: "Controller"
+  - layer: "application.service"
+    suffix: "ApplicationService"
+  - layer: "infrastructure.repository"
+    suffix: "Repository"
+redLineRules:
+  - qualityGates.requireManifest
+  - qualityGates.requireTests
+  - qualityGates.forbidTodo

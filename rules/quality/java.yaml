@@ -1,0 +1,75 @@
+rules:
+  - id: no-forbidden-markers
+    category: quality
+    severity: error
+    description: "Forbidden text markers must not appear in source code"
+    handler: forbidden_markers
+    params:
+      textMarkers:
+        - TODO
+        - FIXME
+      pomMarkers:
+        - spring-boot-starter-data-jpa
+
+  - id: tests-required
+    category: quality
+    severity: error
+    description: "Java tests must exist under src/test/java"
+    handler: tests_required
+    params: {}
+
+  - id: manifest-required
+    category: quality
+    severity: error
+    description: "Generated artifacts must be tracked in .gaia/generated-manifest.json"
+    handler: required_path
+    params:
+      paths:
+        - .gaia/generated-manifest.json
+
+  - id: large-file-detection
+    category: quality
+    severity: warning
+    description: "Files should not exceed 500 lines"
+    handler: large_file
+    params:
+      maxLines: 500
+      extensions:
+        - ".java"
+
+  - id: long-method-detection
+    category: quality
+    severity: warning
+    description: "Methods should not exceed 80 lines"
+    handler: long_method
+    params:
+      maxLines: 80
+      extensions:
+        - ".java"
+
+  - id: helper-sprawl
+    category: quality
+    severity: warning
+    description: "Too many Util/Helper classes detected"
+    handler: helper_sprawl
+    params:
+      maxCount: 3
+      patterns:
+        - "*Util.java"
+        - "*Helper.java"
+        - "*Utils.java"
+        - "*Manager.java"
+
+  - id: naming-convention
+    category: quality
+    severity: warning
+    description: "Java class naming conventions"
+    handler: naming_convention
+    params:
+      conventions:
+        - layer: "interfaces.rest"
+          suffix: "Controller"
+        - layer: "application.service"
+          suffix: "ApplicationService"
+        - layer: "infrastructure.repository"
+          suffix: "Repository"

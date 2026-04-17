@@ -1,0 +1,12 @@
+name: rule-check
+version: "0.1.0"
+description: Run rule checks against a project
+inputs:
+  - name: projectPath
+    required: true
+    type: path
+  - name: team
+    required: false
+    type: string
+outputs:
+  - report

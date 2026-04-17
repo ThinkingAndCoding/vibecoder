@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_PATH="$(git rev-parse --show-toplevel)"
+REPO_ROOT="__REPO_ROOT__"
+
+python3 -m vibecoder.cli --repo-root "$REPO_ROOT" check --project-path "$PROJECT_PATH" --format text

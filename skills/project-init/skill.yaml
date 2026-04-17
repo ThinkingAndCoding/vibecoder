@@ -1,0 +1,21 @@
+name: project-init
+version: "0.1.0"
+description: Initialize a new Java/Spring project from a standard scaffold
+inputs:
+  - name: projectName
+    required: true
+    type: string
+  - name: packageName
+    required: true
+    type: string
+  - name: architectureMode
+    required: false
+    type: string
+    default: lightweight-layered
+    allowed: [lightweight-layered, full-ddd]
+  - name: team
+    required: false
+    type: string
+outputs:
+  - projectRoot
+  - createdFiles

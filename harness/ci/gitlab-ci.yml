@@ -1,0 +1,14 @@
+stages:
+  - validate
+
+vibecoding-check:
+  stage: validate
+  image: python:3.11
+  before_script:
+    - pip install .
+  script:
+    - python -m pytest tests/ -v
+    - vibecoder check --project-path ${PROJECT_PATH} --format text
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

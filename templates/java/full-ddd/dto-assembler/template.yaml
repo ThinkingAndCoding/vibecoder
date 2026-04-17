@@ -1,0 +1,6 @@
+name: dto-assembler
+version: "0.1.0"
+compatibleScaffolds: [full-ddd]
+managedZones:
+  - src/main/java
+  - src/test/java

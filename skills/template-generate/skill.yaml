@@ -1,0 +1,17 @@
+name: template-generate
+version: "0.1.0"
+description: Generate template code into a managed project
+inputs:
+  - name: projectPath
+    required: true
+    type: path
+  - name: templateName
+    required: false
+    type: string
+    default: rest-endpoint
+    allowed: [rest-endpoint, dto-assembler]
+  - name: resourceName
+    required: true
+    type: string
+outputs:
+  - createdFiles

@@ -1,0 +1,5 @@
+qualityGates:
+  requireManifest: true
+  requireTests: true
+openapiPolicy:
+  required: false

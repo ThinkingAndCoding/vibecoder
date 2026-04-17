@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMIT_MSG_FILE="$1"
+MSG="$(head -1 "$COMMIT_MSG_FILE")"
+
+if [ -z "$MSG" ]; then
+    echo "ERROR: Commit message first line must not be empty"
+    exit 1
+fi
+
+if [ ${#MSG} -gt 72 ]; then
+    echo "ERROR: Commit message first line must be <=72 chars (currently ${#MSG})"
+    exit 1
+fi

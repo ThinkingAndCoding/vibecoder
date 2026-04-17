@@ -1,0 +1,16 @@
+rules:
+  - id: pre-commit-check
+    category: process
+    severity: error
+    description: "Commits must pass vibecoder check"
+    handler: process_check
+    params:
+      stage: pre-commit
+
+  - id: ci-check
+    category: process
+    severity: error
+    description: "PR/MR must pass rule, test and security checks"
+    handler: process_check
+    params:
+      stage: ci
