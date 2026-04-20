@@ -1,0 +1,19 @@
+projectName: demo-order
+packageName: com.example.order
+architectureMode: lightweight-layered
+scaffoldVersion: 0.1.0
+team: platform
+qualityGates:
+  requireManifest: true
+  requireTests: true
+  forbidTodo: true
+  forbidHelperSprawl: true
+  maxFileLines: 500
+  maxMethodLines: 80
+  maxHelperCount: 3
+openapiPolicy:
+  required: false
+managedZones:
+- src/main/java
+- src/main/resources
+- src/test/java

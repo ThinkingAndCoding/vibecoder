@@ -1,0 +1,59 @@
+{
+  "entries": [
+    {
+      "action": "project-init",
+      "source": "scaffolds/java/lightweight-layered",
+      "generatedAt": "2026-04-20T02:51:34.196651+00:00",
+      "files": [
+        "pom.xml",
+        "src/main/java/com/example/order/DemoOrderApplication.java",
+        "src/main/java/com/example/order/application/service/HealthApplicationService.java",
+        "src/main/java/com/example/order/interfaces/rest/HealthController.java",
+        "src/main/java/com/example/order/interfaces/rest/assembler/HealthAssembler.java",
+        "src/main/java/com/example/order/interfaces/rest/dto/HealthResponse.java",
+        "src/main/resources/application.yaml",
+        "src/test/java/com/example/order/ApplicationTests.java",
+        ".gaia/vibecoding.yaml"
+      ],
+      "metadata": {
+        "projectName": "demo-order",
+        "packageName": "com.example.order",
+        "architectureMode": "lightweight-layered",
+        "scaffoldVersion": "0.1.0"
+      }
+    },
+    {
+      "action": "template-generate",
+      "source": "templates/java/lightweight-layered/rest-endpoint",
+      "generatedAt": "2026-04-20T02:51:43.902702+00:00",
+      "files": [
+        "src/main/java/com/example/order/application/service/OrderApplicationService.java",
+        "src/main/java/com/example/order/interfaces/rest/OrderController.java",
+        "src/test/java/com/example/order/interfaces/rest/OrderControllerTest.java"
+      ],
+      "metadata": {
+        "resourceName": "Order",
+        "templateName": "rest-endpoint",
+        "architectureMode": "lightweight-layered"
+      },
+      "templateVersion": "0.1.0"
+    },
+    {
+      "action": "template-generate",
+      "source": "templates/java/lightweight-layered/dto-assembler",
+      "generatedAt": "2026-04-20T02:51:51.434296+00:00",
+      "files": [
+        "src/main/java/com/example/order/interfaces/rest/assembler/OrderAssembler.java",
+        "src/main/java/com/example/order/interfaces/rest/dto/OrderRequest.java",
+        "src/main/java/com/example/order/interfaces/rest/dto/OrderResponse.java",
+        "src/test/java/com/example/order/interfaces/rest/assembler/OrderAssemblerTest.java"
+      ],
+      "metadata": {
+        "resourceName": "Order",
+        "templateName": "dto-assembler",
+        "architectureMode": "lightweight-layered"
+      },
+      "templateVersion": "0.1.0"
+    }
+  ]
+}
