@@ -4,9 +4,11 @@ AI 协同研发治理平台 — 通过 CodeBuddy Skills 生成符合规范的 Ja
 
 ## 核心能力
 
-- **Skills**: 5 个 CodeBuddy Skills，AI 交互时自动触发，生成规范代码
+- **Skills**: 6 个 CodeBuddy Skills，AI 交互时自动触发，生成规范代码
 - **Harness**: 独立 Python 脚本，确定性执行 10 项规则检查，支持自动修复
 - **Assets**: 脚手架、模板、规则、配置等标准资产，YAML 驱动
+- **Git Hooks**: 项目初始化时自动安装 pre-commit / commit-msg hooks，提交即校验
+- **AI 修复**: 提交时代理规则不通过，AI 自动修复代码，最多重试 2 次，仍失败则让用户介入
 
 ## 快速开始
 
@@ -18,11 +20,19 @@ AI 协同研发治理平台 — 通过 CodeBuddy Skills 生成符合规范的 Ja
 /project-init
 ```
 
-按提示输入项目名、包名等参数，AI 会自动生成完整项目。然后继续：
+按提示输入项目名、包名等参数，AI 会自动生成完整项目（含 git init 和 hooks 安装）。然后继续：
 
 ```
 /generate-rest-endpoint
 /generate-dto-assembler
+/commit
+```
+
+提交代码时使用 `/commit`，会自动触发规则检查；检查失败时 AI 自动修复，最多重试 2 次，仍失败则让用户介入。
+
+也可以单独运行规则检查：
+
+```
 /rule-check
 ```
 
@@ -141,13 +151,14 @@ python3 .codebuddy/skills/rule-check/scripts/harness.py \
 # }
 ```
 
-## 5 个 Skills 说明
+## 6 个 Skills 说明
 
 | Skill | 触发方式 | 功能 |
 |-------|---------|------|
-| `project-init` | `/project-init` | 从脚手架初始化 Java/Spring Boot 项目 |
+| `project-init` | `/project-init` | 从脚手架初始化 Java/Spring Boot 项目（自动 git init + hooks 安装） |
 | `generate-rest-endpoint` | `/generate-rest-endpoint` | 生成 Controller + ApplicationService + Test |
 | `generate-dto-assembler` | `/generate-dto-assembler` | 生成 Request/Response DTO + Assembler + Test |
+| `commit` | `/commit` | 提交代码，自动触发规则校验，失败时 AI 修复（最多 2 次） |
 | `rule-check` | `/rule-check` | 执行全部规则校验，自动修复违规（最多 2 轮） |
 | `vibecoding-workflow` | `/vibecoding-workflow` | 从需求 YAML 一键完成初始化→生成→校验 |
 
@@ -165,6 +176,42 @@ python3 .codebuddy/skills/rule-check/scripts/harness.py \
 | `long_method` | warning | 方法行数超限（默认 80 行） |
 | `helper_sprawl` | warning | Util/Helper/Manager 类过多（默认 3 个） |
 | `process_check` | — | 由 hooks/CI 执行，代码扫描时 no-op |
+
+## Git Hooks 自动安装
+
+项目初始化时会自动执行 `git init` + `vibecoder hooks-install`，安装两个 hook：
+
+| Hook | 功能 |
+|------|------|
+| `pre-commit` | 提交前运行规则校验，不通过则阻止提交并输出违规 JSON |
+| `commit-msg` | 校验提交消息首行非空且 <=72 字符 |
+
+### pre-commit hook 工作流程
+
+```
+git commit
+  → pre-commit hook 运行 harness 检查
+    ├─ 通过 → 提交成功
+    └─ 失败 → 输出 GAIA_VIOLATIONS_DETECTED=true + JSON 违规详情
+      → AI 解析违规，用 Edit/Write 修复代码
+      → git add -A && git commit（重试 1）
+        ├─ 通过 → 提交成功
+        └─ 失败 → AI 再次修复
+          → git add -A && git commit（重试 2）
+            ├─ 通过 → 提交成功
+            └─ 失败 → 让用户介入
+```
+
+### `/commit` Skill
+
+使用 `/commit` 代替手动 `git commit`，封装了完整的检查→修复→重试流程：
+
+1. `git add -A`
+2. `git commit -m "消息"`
+3. 如果 hook 拦截，解析违规 JSON
+4. AI 根据违规类型修复代码
+5. 重新暂存并提交，最多重试 2 次
+6. 仍失败则报告违规让用户介入
 
 ## Harness 自动修复能力
 
@@ -243,15 +290,16 @@ platform（平台基线）→ team（团队覆盖）→ project（项目配置�
 
 ```
 vibecoder/
-├── .codebuddy/skills/        # 5 个 CodeBuddy Skills
-│   ├── project-init/
+├── .codebuddy/skills/        # 6 个 CodeBuddy Skills
+│   ├── project-init/          # 项目初始化（含 git init + hooks 安装）
 │   ├── generate-rest-endpoint/
 │   ├── generate-dto-assembler/
+│   ├── commit/                # 提交代码，AI 修复违规
 │   ├── rule-check/
 │   │   ├── SKILL.md
 │   │   ├── references/       # 规则和修复流程文档
 │   │   └── scripts/
-│   │       └── harness.py    # 独立校验 + 自动修复脚本
+│   │       └── harness.py    # 独立校验脚本
 │   └── vibecoding-workflow/
 ├── src/vibecoder/            # Python CLI 与核心引擎
 ├── scaffolds/                # 标准脚手架（lightweight-layered, full-ddd）
@@ -259,6 +307,8 @@ vibecoder/
 ├── rules/                    # 规则定义（architecture, quality, process）
 ├── configs/                  # 平台与团队配置
 ├── harness/                  # Git hooks 与 CI 模板
+│   ├── hooks/                # pre-commit, commit-msg
+│   └── ci/                   # GitLab CI 模板
 └── tests/                    # Python 单元测试
 ```
 

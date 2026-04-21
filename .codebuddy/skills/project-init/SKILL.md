@@ -133,4 +133,13 @@ managedZones: {from merged config}
 - 项目根目录路径
 - 生成的文件数量
 - 架构模式
-- 建议用户下一步执行 `/generate-rest-endpoint` 或 `/rule-check`
+- Git hooks 安装状态（pre-commit, commit-msg）
+- 提示：使用 `/commit` 提交代码，会自动触发规则检查；检查失败时 AI 自动修复，最多重试 2 次，仍失败则让用户介入
+
+## 第十一步：初始化 Git 仓库并安装 hooks
+
+1. 在输出目录执行 `git init`
+2. 执行 `vibecoder hooks-install --project-path {outputDir}`
+3. 确认 hooks 安装成功（pre-commit, commit-msg）
+
+此步骤确保项目在 git commit 时自动触发规则检查，检查失败时 AI 会自动修复代码（最多重试 2 次，仍失败则让用户介入）。建议使用 `/commit` 命令提交代码。

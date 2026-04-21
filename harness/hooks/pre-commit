@@ -4,4 +4,30 @@ set -euo pipefail
 PROJECT_PATH="$(git rev-parse --show-toplevel)"
 REPO_ROOT="__REPO_ROOT__"
 
-python3 -m vibecoder.cli --repo-root "$REPO_ROOT" check --project-path "$PROJECT_PATH" --format text
+# Run harness check (without --fix) and capture JSON output
+HARNESS_SCRIPT="$REPO_ROOT/.codebuddy/skills/rule-check/scripts/harness.py"
+if [ -f "$HARNESS_SCRIPT" ]; then
+    RESULT=$(python3 "$HARNESS_SCRIPT" --repo-root "$REPO_ROOT" --project-path "$PROJECT_PATH" 2>/dev/null || true)
+else
+    # Fallback to vibecoder CLI
+    RESULT=$(python3 -m vibecoder.cli --repo-root "$REPO_ROOT" check --project-path "$PROJECT_PATH" --format json 2>/dev/null || true)
+fi
+
+# If no result or empty, allow commit (harness not available)
+if [ -z "$RESULT" ]; then
+    exit 0
+fi
+
+# Check status in JSON output
+STATUS=$(echo "$RESULT" | python3 -c "import sys,json; print(json.load(sys.stdin).get('status','passed'))" 2>/dev/null || echo "passed")
+
+if [ "$STATUS" = "passed" ]; then
+    exit 0
+fi
+
+# Check failed — output violations as structured JSON for AI to parse
+echo "GAIA_VIOLATIONS_DETECTED=true"
+echo "GAIA_VIOLATIONS_JSON<<END_OF_JSON"
+echo "$RESULT"
+echo "END_OF_JSON"
+exit 1

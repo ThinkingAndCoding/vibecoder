@@ -68,6 +68,12 @@ def initialize_project(
             "scaffoldVersion": scaffold_version,
         },
     )
+    # Initialize git repo and install hooks
+    from .router import install_hooks
+    import subprocess
+    subprocess.run(["git", "init"], cwd=project_root, check=True,
+                   capture_output=True)
+    install_hooks(repo_root, project_root)
     return project_root
 
 
