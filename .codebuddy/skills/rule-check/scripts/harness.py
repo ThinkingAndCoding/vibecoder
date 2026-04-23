@@ -396,6 +396,225 @@ def check_process(
     return []
 
 
+def check_forbidden_import(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    src_main = project_path / "src" / "main" / "java"
+    if not src_main.exists():
+        return violations
+
+    target_layer = params.get("targetLayer", "")
+    forbidden_packages = params.get("forbiddenPackages", [])
+    match_mode = params.get("matchMode", "import")
+
+    for java_file in src_main.rglob("*.java"):
+        rel_str = str(java_file.relative_to(src_main))
+        if target_layer and target_layer.replace(".", "/") not in rel_str.replace(".", "/"):
+            continue
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+
+        for pkg in forbidden_packages:
+            if match_mode == "text":
+                if pkg in content:
+                    violations.append(
+                        {"rule": "forbidden-import", "message": f"Forbidden pattern '{pkg}' found in {java_file.relative_to(project_path)}"}
+                    )
+            elif match_mode == "annotation":
+                if f"@{pkg}" in content or pkg in content:
+                    violations.append(
+                        {"rule": "forbidden-import", "message": f"Forbidden annotation '{pkg}' found in {java_file.relative_to(project_path)}"}
+                    )
+            else:
+                for line in content.splitlines():
+                    if line.strip().startswith("import ") and pkg in line:
+                        violations.append(
+                            {"rule": "forbidden-import", "message": f"Forbidden import from '{pkg}' in {java_file.relative_to(project_path)}"}
+                        )
+                        break
+    return violations
+
+
+def check_forbidden_text(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    forbidden_patterns = params.get("forbiddenPatterns", [])
+    src_dir = project_path / "src"
+    if not src_dir.exists():
+        return violations
+
+    for pattern in forbidden_patterns:
+        for file_path in src_dir.rglob("*.java"):
+            try:
+                content = file_path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            if pattern in content:
+                violations.append(
+                    {"rule": "forbidden-text", "message": f"Forbidden pattern '{pattern}' found in {file_path.relative_to(project_path)}"}
+                )
+    return violations
+
+
+def check_no_empty_catch(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    src_dir = project_path / "src"
+    if not src_dir.exists():
+        return violations
+
+    for java_file in src_dir.rglob("*.java"):
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        lines = content.splitlines()
+        for i, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped.startswith("catch ") and "{" in stripped:
+                for j in range(i + 1, min(i + 5, len(lines))):
+                    next_stripped = lines[j].strip()
+                    if next_stripped == "":
+                        continue
+                    if next_stripped == "}":
+                        violations.append(
+                            {"rule": "no-empty-catch", "message": f"Empty catch block in {java_file.relative_to(project_path)} at line {i + 1}"}
+                        )
+                    break
+    return violations
+
+
+def check_no_hardcoded_credentials(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    patterns = params.get("patterns", [])
+    src_dir = project_path / "src"
+    if not src_dir.exists():
+        return violations
+
+    credential_pattern = re.compile(
+        r'(private\s+\w+\s+(' + "|".join(re.escape(p) for p in patterns) + r')\w*\s*=\s*"[^"]+")',
+        re.IGNORECASE,
+    )
+
+    for java_file in src_dir.rglob("*.java"):
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for i, line in enumerate(content.splitlines()):
+            if credential_pattern.search(line):
+                violations.append(
+                    {"rule": "no-hardcoded-credentials", "message": f"Possible hardcoded credential in {java_file.relative_to(project_path)} at line {i + 1}"}
+                )
+    return violations
+
+
+def check_max_parameters(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    max_params = params.get("maxParams", 4)
+    src_dir = project_path / "src"
+    if not src_dir.exists():
+        return violations
+
+    method_pattern = re.compile(r'(public|private|protected)\s+\w+\s+\w+\s*\(([^)]*)\)')
+    for java_file in src_dir.rglob("*.java"):
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for i, line in enumerate(content.splitlines()):
+            match = method_pattern.search(line)
+            if match:
+                params_str = match.group(2).strip()
+                if not params_str:
+                    continue
+                param_count = len([p for p in params_str.split(",") if p.strip()])
+                if param_count > max_params:
+                    violations.append(
+                        {"rule": "max-parameters", "message": f"Method in {java_file.relative_to(project_path)} at line {i + 1} has {param_count} parameters (max: {max_params})"}
+                    )
+    return violations
+
+
+def check_no_sql_concat(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    src_dir = project_path / "src"
+    if not src_dir.exists():
+        return violations
+
+    sql_keywords = ["SELECT", "INSERT", "UPDATE", "DELETE", "FROM", "WHERE"]
+    concat_pattern = re.compile(r'"[^"]*(' + "|".join(sql_keywords) + r')[^"]*"\s*\+')
+
+    for java_file in src_dir.rglob("*.java"):
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for i, line in enumerate(content.splitlines()):
+            if concat_pattern.search(line, re.IGNORECASE):
+                violations.append(
+                    {"rule": "no-sql-concat", "message": f"SQL string concatenation in {java_file.relative_to(project_path)} at line {i + 1} — use parameterized queries"}
+                )
+    return violations
+
+
+def check_require_input_validation(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    src_main = project_path / "src" / "main" / "java"
+    if not src_main.exists():
+        return violations
+
+    for java_file in src_main.rglob("*Controller.java"):
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        has_request_body = "@RequestBody" in content
+        has_valid = "@Valid" in content or "@Validated" in content
+        if has_request_body and not has_valid:
+            violations.append(
+                {"rule": "require-input-validation", "message": f"Controller {java_file.relative_to(project_path)} uses @RequestBody without @Valid — input validation is required"}
+            )
+    return violations
+
+
+def check_boolean_naming(
+    project_path: Path, params: dict[str, Any], config: dict[str, Any]
+) -> list[dict[str, str]]:
+    violations: list[dict[str, str]] = []
+    prefixes = params.get("prefixes", ["is", "has", "can", "should"])
+    src_dir = project_path / "src"
+    if not src_dir.exists():
+        return violations
+
+    bool_pattern = re.compile(r'(private|protected|public)\s+boolean\s+(\w+)\s*[=;]')
+    for java_file in src_dir.rglob("*.java"):
+        try:
+            content = java_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for match in bool_pattern.finditer(content):
+            var_name = match.group(2)
+            if not any(var_name.startswith(p) for p in prefixes):
+                violations.append(
+                    {"rule": "boolean-naming", "message": f"Boolean variable '{var_name}' in {java_file.relative_to(project_path)} should start with one of: {', '.join(prefixes)}"}
+                )
+    return violations
+
+
 # Handler registry
 HANDLERS: dict[str, Any] = {
     "required_path": check_required_path,
@@ -408,6 +627,14 @@ HANDLERS: dict[str, Any] = {
     "long_method": check_long_method,
     "helper_sprawl": check_helper_sprawl,
     "process_check": check_process,
+    "forbidden_import": check_forbidden_import,
+    "forbidden_text": check_forbidden_text,
+    "no_empty_catch": check_no_empty_catch,
+    "no_hardcoded_credentials": check_no_hardcoded_credentials,
+    "max_parameters": check_max_parameters,
+    "no_sql_concat": check_no_sql_concat,
+    "require_input_validation": check_require_input_validation,
+    "boolean_naming": check_boolean_naming,
 }
 
 # Auto-fix classification
@@ -418,6 +645,8 @@ AUTO_FIXABLE_RULES = {
     "layer-dependency",     # import removal
     "naming-convention",    # rename
     "tests-required",       # stub test creation
+    "forbidden-import",     # import removal
+    "forbidden-text",       # pattern removal (System.out etc.)
 }
 
 NOT_AUTO_FIXABLE_REASONS = {
@@ -425,6 +654,12 @@ NOT_AUTO_FIXABLE_REASONS = {
     "large-file": "requires design decision for splitting",
     "long-method": "requires design decision for refactoring",
     "helper-sprawl": "requires design decision for consolidation",
+    "no-empty-catch": "requires adding proper exception handling",
+    "no-hardcoded-credentials": "requires moving secrets to config/vault",
+    "max-parameters": "requires refactoring method signature",
+    "no-sql-concat": "requires rewriting to parameterized queries",
+    "require-input-validation": "requires adding @Valid annotation",
+    "boolean-naming": "requires renaming variable and all references",
 }
 
 

@@ -1,0 +1,14 @@
+rules:
+  # ===== 警告规则 (warning) — 只报告不阻断 =====
+
+  - id: boolean-naming
+    category: naming
+    severity: warning
+    description: "Boolean variables should start with is/has/can/should (阿里手册: 命名规约)"
+    handler: boolean_naming
+    params:
+      prefixes:
+        - "is"
+        - "has"
+        - "can"
+        - "should"

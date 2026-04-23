@@ -1,8 +1,10 @@
 rules:
+  # ===== 红线规则 (error) — 提交必须通过，AI 自动修复 =====
+
   - id: no-forbidden-markers
     category: quality
     severity: error
-    description: "Forbidden text markers must not appear in source code"
+    description: "Forbidden text markers must not appear in source code (阿里手册: 注释规约)"
     handler: forbidden_markers
     params:
       textMarkers:
@@ -14,7 +16,7 @@ rules:
   - id: tests-required
     category: quality
     severity: error
-    description: "Java tests must exist under src/test/java"
+    description: "Java tests must exist under src/test/java (SonarQube: S2197)"
     handler: tests_required
     params: {}
 
@@ -27,10 +29,47 @@ rules:
       paths:
         - .gaia/generated-manifest.json
 
+  - id: no-system-out
+    category: quality
+    severity: error
+    description: "System.out.println is forbidden; use SLF4J Logger instead (阿里手册: 日志规约, SonarQube: S106)"
+    handler: forbidden_text
+    params:
+      forbiddenPatterns:
+        - "System.out.println"
+        - "System.err.println"
+        - "System.out.print"
+        - "System.err.print"
+        - ".printStackTrace()"
+
+  - id: no-empty-catch
+    category: quality
+    severity: error
+    description: "Empty catch blocks are forbidden; at minimum log the exception (阿里手册: 异常处理, SonarQube: S1166)"
+    handler: no_empty_catch
+    params: {}
+
+  - id: no-hardcoded-credentials
+    category: quality
+    severity: error
+    description: "Hardcoded passwords, API keys, or secrets are forbidden (OWASP: Sensitive Data Exposure, SonarQube: S2068)"
+    handler: no_hardcoded_credentials
+    params:
+      patterns:
+        - "password"
+        - "apiKey"
+        - "api_key"
+        - "secretKey"
+        - "secret_key"
+        - "accessToken"
+        - "access_token"
+
+  # ===== 警告规则 (warning) — 只报告不阻断 =====
+
   - id: large-file-detection
     category: quality
     severity: warning
-    description: "Files should not exceed 500 lines"
+    description: "Files should not exceed 500 lines (SonarQube: S104)"
     handler: large_file
     params:
       maxLines: 500
@@ -40,7 +79,7 @@ rules:
   - id: long-method-detection
     category: quality
     severity: warning
-    description: "Methods should not exceed 80 lines"
+    description: "Methods should not exceed 80 lines (SonarQube: S138)"
     handler: long_method
     params:
       maxLines: 80
@@ -50,7 +89,7 @@ rules:
   - id: helper-sprawl
     category: quality
     severity: warning
-    description: "Too many Util/Helper classes detected"
+    description: "Too many Util/Helper classes detected (SonarQube: S1214)"
     handler: helper_sprawl
     params:
       maxCount: 3
@@ -63,7 +102,7 @@ rules:
   - id: naming-convention
     category: quality
     severity: warning
-    description: "Java class naming conventions"
+    description: "Java class naming conventions (阿里手册: 命名规约)"
     handler: naming_convention
     params:
       conventions:
@@ -73,3 +112,11 @@ rules:
           suffix: "ApplicationService"
         - layer: "infrastructure.repository"
           suffix: "Repository"
+
+  - id: max-parameters
+    category: quality
+    severity: warning
+    description: "Methods should not have more than 4 parameters (SonarQube: S107)"
+    handler: max_parameters
+    params:
+      maxParams: 4

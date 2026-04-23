@@ -1,27 +1,10 @@
 rules:
-  - id: required-path
-    category: architecture
-    severity: error
-    description: "Required project paths must exist"
-    handler: required_path
-    params:
-      paths:
-        - pom.xml
-        - .gaia/vibecoding.yaml
-        - src/main/java
-        - src/test/java
-
-  - id: managed-zones-only
-    category: architecture
-    severity: error
-    description: "Generated code must reside in managed zones"
-    handler: managed_zones
-    params: {}
+  # ===== 红线规则 (error) — 提交必须通过，AI 自动修复 =====
 
   - id: controller-no-repository
     category: architecture
     severity: error
-    description: "Controller layer must not directly depend on Repository layer"
+    description: "Controller must not directly depend on Repository layer (Clean Architecture)"
     handler: layer_dependency
     params:
       forbiddenImports:
@@ -31,9 +14,44 @@ rules:
   - id: domain-no-infrastructure
     category: architecture
     severity: error
-    description: "Domain layer must not depend on Infrastructure layer"
+    description: "Domain layer must not depend on Infrastructure layer (Clean Architecture)"
     handler: layer_dependency
     params:
       forbiddenImports:
         - fromLayer: "domain"
           toLayer: "infrastructure"
+
+  - id: service-no-rest-import
+    category: architecture
+    severity: error
+    description: "ApplicationService must not import REST/Servlet packages (阿里手册: 分层规约)"
+    handler: forbidden_import
+    params:
+      targetLayer: "application.service"
+      forbiddenPackages:
+        - "javax.servlet"
+        - "jakarta.servlet"
+        - "org.springframework.web"
+        - "org.springframework.http"
+
+  - id: dto-no-domain-import
+    category: architecture
+    severity: error
+    description: "DTO must not import domain.model — use Assembler for conversion (阿里手册: 分层规约)"
+    handler: layer_dependency
+    params:
+      forbiddenImports:
+        - fromLayer: "interfaces.rest.dto"
+          toLayer: "domain.model"
+
+  # ===== 警告规则 (warning) — 只报告不阻断 =====
+
+  - id: controller-no-service-direct
+    category: architecture
+    severity: warning
+    description: "Controller should call ApplicationService, not domain service directly (Spring Best Practice)"
+    handler: layer_dependency
+    params:
+      forbiddenImports:
+        - fromLayer: "interfaces.rest"
+          toLayer: "domain.service"

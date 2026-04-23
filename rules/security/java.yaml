@@ -1,0 +1,26 @@
+rules:
+  # ===== 红线规则 (error) — 提交必须通过，AI 自动修复 =====
+
+  - id: no-sql-concat
+    category: security
+    severity: error
+    description: "String concatenation in SQL is forbidden — use parameterized queries (OWASP: Injection, 阿里手册: SQL规约, FindSecBugs: SQL_INJECTION)"
+    handler: no_sql_concat
+    params: {}
+
+  - id: no-reflection-in-controller
+    category: security
+    severity: error
+    description: "Reflection API usage in Controller is forbidden (阿里手册: 安全规约)"
+    handler: forbidden_import
+    params:
+      targetLayer: "interfaces.rest"
+      forbiddenPackages:
+        - "java.lang.reflect"
+
+  - id: require-input-validation
+    category: security
+    severity: error
+    description: "REST endpoint parameters must be validated with @Valid or manual check (OWASP: Broken Access Control, 阿里手册: 安全规约)"
+    handler: require_input_validation
+    params: {}

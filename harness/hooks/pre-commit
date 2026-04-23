@@ -25,9 +25,40 @@ if [ "$STATUS" = "passed" ]; then
     exit 0
 fi
 
-# Check failed — output violations as structured JSON for AI to parse
-echo "GAIA_VIOLATIONS_DETECTED=true"
-echo "GAIA_VIOLATIONS_JSON<<END_OF_JSON"
-echo "$RESULT"
-echo "END_OF_JSON"
-exit 1
+# Separate violations by severity
+# error: blocks commit → exit 1
+# warning: report only → exit 0 with warnings printed
+ERROR_JSON=$(echo "$RESULT" | python3 -c "
+import sys, json
+data = json.load(sys.stdin)
+violations = data.get('violations', [])
+errors = [v for v in violations if v.get('severity') == 'error']
+warnings = [v for v in violations if v.get('severity') == 'warning']
+# Output both counts
+print(f'{len(errors)}|{len(warnings)}')
+" 2>/dev/null || echo "0|0")
+
+ERROR_COUNT=$(echo "$ERROR_JSON" | cut -d'|' -f1)
+WARNING_COUNT=$(echo "$ERROR_JSON" | cut -d'|' -f2)
+
+# If there are warnings, report them (but don't block commit)
+if [ "$WARNING_COUNT" -gt 0 ] 2>/dev/null; then
+    echo "GAIA_WARNINGS_DETECTED=true"
+    echo "GAIA_WARNINGS_JSON<<END_OF_WARNINGS"
+    echo "$RESULT"
+    echo "END_OF_WARNINGS"
+    echo ""
+    echo "⚠ Warning 级违规 ($WARNING_COUNT 条) — 不阻止提交，建议择时优化"
+fi
+
+# If there are errors, block commit and output violations for AI
+if [ "$ERROR_COUNT" -gt 0 ] 2>/dev/null; then
+    echo "GAIA_VIOLATIONS_DETECTED=true"
+    echo "GAIA_VIOLATIONS_JSON<<END_OF_JSON"
+    echo "$RESULT"
+    echo "END_OF_JSON"
+    exit 1
+fi
+
+# Only warnings (no errors) — allow commit
+exit 0
